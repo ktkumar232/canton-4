@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Canton Quiz Challenge — Day4</title>
+  <meta name="description" content="Canton quiz challenge — Day4. Blue, colorful quiz UI." />
+  <style>
+    :root{
+      --bg:#e8f0ff; /* pale blue */
+      --card:#ffffff;
+      --accent-1:#0b63d1; /* deep blue */
+      --accent-2:#1fb6ff; /* sky */
+      --accent-3:#8bd35f; /* greenish */
+      --muted:#6b7280;
+      --glass: rgba(255,255,255,0.6);
+      --shadow: 0 6px 18px rgba(11,99,209,0.12);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,var(--bg),#f6fbff);color:#0f172a}
+    .app{max-width:920px;margin:36px auto;padding:28px}
+
+    .header{display:flex;align-items:center;gap:16px}
+    .logo{width:68px;height:68px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--accent-1),var(--accent-2));box-shadow:var(--shadow);color:#fff;font-weight:700;font-size:18px}
+    .title{font-size:20px;font-weight:700}
+    .subtitle{color:var(--muted);font-size:13px}
+
+    .card{background:var(--card);border-radius:16px;padding:20px;margin-top:18px;box-shadow:var(--shadow)}
+    .question-count{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .question{font-size:18px;font-weight:600;margin-bottom:14px}
+
+    .options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .option{padding:12px;border-radius:10px;border:1px solid #eef3ff;background:linear-gradient(180deg,#ffffff, #fbfdff);cursor:pointer;transition:all .18s;box-shadow:0 2px 8px rgba(3,102,214,0.03)}
+    .option:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(3,102,214,0.08)}
+    .option.disabled{opacity:0.6;cursor:default}
+    .option.correct{border:2px solid var(--accent-3);background:linear-gradient(90deg,#f0fff0,#f7fff4)}
+    .option.wrong{border:2px solid #ff6b6b;background:linear-gradient(90deg,#fff7f7,#fffdfd)}
+
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+    .btn{background:var(--accent-1);color:#fff;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;color:var(--accent-1);border:1px solid rgba(11,99,209,0.12)}
+
+    .progress-wrap{display:flex;align-items:center;gap:10px}
+    .progress{width:220px;height:10px;background:linear-gradient(90deg,#e9f2ff,#ffffff);border-radius:999px;overflow:hidden}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent-1));width:0%}
+
+    .result{display:none;padding:18px;border-radius:12px;margin-top:18px;text-align:center}
+    .result.show{display:block}
+    .result .score{font-size:36px;font-weight:800;color:var(--accent-1)}
+    .result .details{color:var(--muted);margin-top:6px}
+
+    .footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+
+    @media (max-width:640px){.options{grid-template-columns:1fr}.app{padding:18px}.logo{width:56px;height:56px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="header">
+      <div class="logo">CANTON</div>
+      <div>
+        <div class="title">Canton Quiz Challenge — Day4</div>
+        <div class="subtitle">Blue theme • Colourful • Test your knowledge from the Build page</div>
+      </div>
+    </div>
+
+    <section class="card" id="quizCard">
+      <div class="question-count" id="qcount">Question 1 of 10</div>
+      <div class="question" id="question">Loading...</div>
+
+      <div class="options" id="options"></div>
+
+      <div class="controls">
+        <div class="progress-wrap">
+          <div class="progress" aria-hidden><i id="progressBar"></i></div>
+          <div id="progressText">0%</div>
+        </div>
+        <div>
+          <button class="btn ghost" id="prevBtn">Previous</button>
+          <button class="btn" id="nextBtn">Next</button>
+        </div>
+      </div>
+
+      <div class="result" id="resultBox">
+        <div class="score" id="scoreText">0 / 10</div>
+        <div class="details" id="percentText">0%</div>
+        <div style="margin-top:12px">
+          <button class="btn" id="restartBtn">Restart Quiz</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer">Good luck — answers and percentage score will be shown at the end.</div>
+  </main>
+
+  <script>
+    // Quiz data (10 questions from the Canton Build page)
+    const quiz = [
+      {
+        q: "What is one of the main advantages Canton promises when you 'Launch your Canton app'?",
+        choices: [
+          "Fully public and transparent transactions only",
+          "Privacy and control over your tokenized assets",
+          "Centralized control by one authority",
+          "No interoperability with other networks"
+        ],
+        answer: 1
+      },
+      {
+        q: "Which of these is not one of the features emphasized on the 'Build' page?",
+        choices: [
+          "Composable capital markets",
+          "Programmable privacy end‑to‑end",
+          "Automated regulation by a single regulator",
+          "Control you can count on"
+        ],
+        answer: 2
+      },
+      {
+        q: "What is one of the modules Canton provides to help you start quickly?",
+        choices: [
+          "Automated social media integration",
+          "Asset tokenization module",
+          "Only fiat‑to‑crypto exchange module",
+          "Blockchain gaming module"
+        ],
+        answer: 1
+      },
+      {
+        q: "Canton’s '24/7 financing' enables which of the following?",
+        choices: [
+          "Financing only during traditional business hours",
+          "Unlocking intraday liquidity even on weekends",
+          "Lending only in fiat currency",
+          "Financing strictly through banks"
+        ],
+        answer: 1
+      },
+      {
+        q: "According to the page, what can be done under 'Collateral mobility'?",
+        choices: [
+          "Assets are locked and cannot move",
+          "Tokenized assets can serve as collateral across markets",
+          "Collateral must be cash only",
+          "Collateral cannot be used in crypto markets"
+        ],
+        answer: 1
+      },
+      {
+        q: "Under 'On‑chain payments,' what is one feature Canton highlights?",
+        choices: [
+          "Payments that must always be public",
+          "Configurable 'need to know' privacy",
+          "No support for tokenized cash",
+          "Delayed settlement times"
+        ],
+        answer: 1
+      },
+      {
+        q: "What is Canton’s approach to interoperability?",
+        choices: [
+          "No interoperability with other blockchains",
+          "Interoperate while retaining privacy and control",
+          "Forcing all participants to use their own infrastructure",
+          "Only interoperable in a limited sandbox"
+        ],
+        answer: 1
+      },
+      {
+        q: "Which of the following is a use case mentioned on the 'Build' page?",
+        choices: [
+          "NFT gaming",
+          "Crypto derivatives",
+          "Social media token rewards",
+          "Decentralized identity only"
+        ],
+        answer: 1
+      },
+      {
+        q: "What do verifiable credentials help automate on Canton?",
+        choices: [
+          "Only the consensus protocol",
+          "On‑chain compliance (e.g. AML, KYC, data privacy)",
+          "Speeding up mining rewards",
+          "Generating random numbers"
+        ],
+        answer: 1
+      },
+      {
+        q: "Which of these is not a service or capability promoted for 'Custody and wallets' on the page?",
+        choices: [
+          "Highly flexible custodial arrangements",
+          "Connecting or providing digital asset custody services",
+          "Forcing a single wallet solution for all users",
+          "Supporting assets, tokens, and stablecoin custody"
+        ],
+        answer: 2
+      }
+    ];
+
+    let current = 0;
+    const answers = Array(quiz.length).fill(null);
+
+    const qcount = document.getElementById('qcount');
+    const questionEl = document.getElementById('question');
+    const optionsEl = document.getElementById('options');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+    const resultBox = document.getElementById('resultBox');
+    const scoreText = document.getElementById('scoreText');
+    const percentText = document.getElementById('percentText');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function renderQuestion(idx){
+      const item = quiz[idx];
+      qcount.textContent = `Question ${idx+1} of ${quiz.length}`;
+      questionEl.textContent = item.q;
+      optionsEl.innerHTML = '';
+      item.choices.forEach((choice,i)=>{
+        const div = document.createElement('button');
+        div.className = 'option';
+        div.type = 'button';
+        div.innerHTML = `<div style=\"font-weight:600;margin-bottom:6px\">${String.fromCharCode(65+i)}.</div><div style=\"font-size:14px;color:var(--muted)\">${choice}</div>`;
+        if(answers[idx] !== null){
+          div.classList.add('disabled');
+          if(i === item.answer) div.classList.add('correct');
+          if(answers[idx] === i && i !== item.answer) div.classList.add('wrong');
+        } else {
+          div.addEventListener('click', ()=> selectOption(idx,i,div));
+        }
+        optionsEl.appendChild(div);
+      });
+
+      // update progress
+      const pct = Math.round((idx+1)/quiz.length*100);
+      progressBar.style.width = pct + '%';
+      progressText.textContent = pct + '%';
+
+      // toggle prev/next
+      prevBtn.disabled = idx === 0;
+      nextBtn.textContent = idx === quiz.length -1 ? 'Finish' : 'Next';
+    }
+
+    function selectOption(qIdx, choiceIdx, el){
+      // lock answer
+      answers[qIdx] = choiceIdx;
+      const opts = optionsEl.querySelectorAll('.option');
+      opts.forEach((o, i)=>{
+        o.classList.add('disabled');
+        const correctIndex = quiz[qIdx].answer;
+        if(i === correctIndex) o.classList.add('correct');
+        if(i === choiceIdx && i !== correctIndex) o.classList.add('wrong');
+      });
+      // small delay then move forward (gives user time to see)
+      setTimeout(()=>{
+        if(current < quiz.length -1){ current++; renderQuestion(current);} else { showResults(); }
+      }, 650);
+    }
+
+    prevBtn.addEventListener('click', ()=>{ if(current>0){ current--; renderQuestion(current);} });
+    nextBtn.addEventListener('click', ()=>{
+      // if not answered, do nothing
+      if(answers[current] === null){
+        alert('Please select an option before moving on.');
+        return;
+      }
+      if(current < quiz.length -1){ current++; renderQuestion(current);} else { showResults(); }
+    });
+
+    function showResults(){
+      const correct = answers.reduce((acc, a, i) => acc + (a === quiz[i].answer ? 1 : 0), 0);
+      scoreText.textContent = `${correct} / ${quiz.length}`;
+      const percent = Math.round((correct/quiz.length)*100);
+      percentText.textContent = `${percent}% correct`;
+      resultBox.classList.add('show');
+      // scroll result into view
+      resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+    }
+
+    restartBtn.addEventListener('click', ()=>{
+      // reset
+      for(let i=0;i<answers.length;i++) answers[i]=null;
+      current = 0; resultBox.classList.remove('show'); renderQuestion(0);
+    });
+
+    // initial render
+    renderQuestion(0);
+  </script>
+</body>
+</html>
